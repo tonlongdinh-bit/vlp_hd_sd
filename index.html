@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hướng dẫn Mô hình Vận hành — Sơ đồ Quy trình</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- TOP HEADER -->
+  <header class="app-header">
+    <div class="header-main">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="15" y="14" width="7" height="7" rx="1.5"/>
+            <rect x="2" y="14" width="7" height="7" rx="1.5"/>
+            <path d="M5.5 10v4"/>
+            <path d="M9 17.5h6"/>
+          </svg>
+        </div>
+        <div>
+          <h1 id="app-title">Sơ đồ Mô hình Quy trình &amp; Hướng dẫn Tác nghiệp</h1>
+          <p id="app-subtitle">Bấm vào từng điểm hoặc chặng vận chuyển trên sơ đồ để xem công việc &amp; hướng dẫn</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <!-- Search Box -->
+        <div class="search-wrapper">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input
+            type="text"
+            id="search-input"
+            placeholder="Tìm tác nghiệp, hệ thống (đóng túi, COD, SCS...)"
+            autocomplete="off"
+          />
+          <button type="button" id="search-clear" class="search-clear hidden" title="Xóa tìm kiếm" aria-label="Xóa tìm kiếm">&times;</button>
+          <div id="search-results" class="search-dropdown hidden" role="listbox"></div>
+        </div>
+
+        <!-- Media Progress Badge -->
+        <div class="stats-pill" id="stats-pill" title="Tổng số công việc và số công việc đã gắn hình ảnh / video hướng dẫn">
+          <span class="stats-dot"></span>
+          <span id="stats-text">0 công việc</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- System Filter & Legend Toolbar -->
+    <div class="toolbar">
+      <div class="filter-group" id="system-filters" aria-label="Lọc theo hệ thống">
+        <span class="toolbar-label">Hệ thống:</span>
+        <!-- Generated dynamically by app.js -->
+      </div>
+
+      <div class="toolbar-right">
+        <div class="legend-mini">
+          <span class="legend-item"><span class="legend-line solid"></span> Luồng hàng hóa</span>
+          <span class="legend-item"><span class="legend-line dashed"></span> Luồng điều tin</span>
+        </div>
+        <div class="zoom-controls" aria-label="Điều khiển thu phóng sơ đồ">
+          <button type="button" class="zoom-btn" id="zoom-out" title="Thu nhỏ">−</button>
+          <span class="zoom-value" id="zoom-value">100%</span>
+          <button type="button" class="zoom-btn" id="zoom-in" title="Phóng to">+</button>
+          <button type="button" class="zoom-btn zoom-fit" id="zoom-fit" title="Tự động vừa khung hình">Vừa màn hình</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- INTERACTIVE DIAGRAM VIEWPORT -->
+  <main class="diagram-viewport" id="diagram-viewport">
+    <div class="diagram-stage" id="diagram-stage">
+      <div class="diagram-canvas" id="diagram-canvas">
+        <!-- Layer 1: Phase Zones -->
+        <div class="zones-layer" id="zones-layer"></div>
+        <!-- Layer 2: SVG Connectors -->
+        <svg class="edges-layer" id="edges-layer" xmlns="http://www.w3.org/2000/svg"></svg>
+        <!-- Layer 3: Interactive Nodes -->
+        <div class="nodes-layer" id="nodes-layer"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Quick Tip -->
+    <div class="canvas-hint">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+      </svg>
+      <span><strong>Mẹo:</strong> Bấm vào bất kỳ ô điểm (BCGD, BCVH, KTC1, Bưu tá...) hoặc chặng xe (VCC3, VCC2) để mở danh sách công việc, sau đó bấm vào từng công việc để xem hướng dẫn hình ảnh &amp; video.</span>
+    </div>
+  </main>
+
+  <!-- TWO-LEVEL MODAL (Node Task List -> Task Media Guide) -->
+  <div class="modal-backdrop hidden" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-shell" id="modal-shell">
+      <!-- Modal Header -->
+      <div class="modal-header" id="modal-header">
+        <div class="modal-header-left">
+          <div class="modal-breadcrumb" id="modal-breadcrumb"></div>
+          <div class="modal-title-row">
+            <div class="modal-node-icon" id="modal-node-icon"></div>
+            <div>
+              <h2 id="modal-title">Tiêu đề</h2>
+              <p id="modal-subtitle" class="modal-subtitle"></p>
+            </div>
+          </div>
+        </div>
+        <div class="modal-header-right">
+          <div class="modal-header-actions">
+            <button type="button" class="btn-back hidden" id="btn-back-to-tasks" title="Quay về danh sách công việc">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+              <span>Quay lại danh sách</span>
+            </button>
+            <button type="button" class="modal-fullscreen hidden" id="modal-fullscreen" title="Toàn màn hình (Phím F)" aria-label="Toàn màn hình">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+              </svg>
+              <span id="modal-fullscreen-label">Toàn màn hình</span>
+            </button>
+            <button type="button" class="modal-close" id="modal-close" title="Đóng (ESC)" aria-label="Đóng">&times;</button>
+          </div>
+
+          <!-- Media Tabs tucked directly below action buttons in header -->
+          <div class="media-tabs hidden" id="media-tabs" role="tablist">
+            <button type="button" class="media-tab active" role="tab" data-media-tab="images" id="tab-btn-images">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+              </svg>
+              <span>Hình ảnh hướng dẫn</span>
+              <span class="tab-count" id="images-count-badge">0</span>
+            </button>
+            <button type="button" class="media-tab" role="tab" data-media-tab="videos" id="tab-btn-videos">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/>
+              </svg>
+              <span>Video hướng dẫn</span>
+              <span class="tab-count" id="videos-count-badge">0</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- LEVEL 1: NODE TASK LIST VIEW -->
+      <div class="modal-body" id="view-node-tasks">
+        <div class="node-overview" id="node-overview"></div>
+        <div class="group-tabs" id="group-tabs"></div>
+        <div class="task-list-container" id="task-list-container"></div>
+      </div>
+
+      <!-- LEVEL 2: TASK DETAIL GUIDE VIEW (IMAGES & VIDEOS) -->
+      <div class="modal-body hidden" id="view-task-detail">
+        <!-- Images Section -->
+        <section class="media-section" id="section-images">
+          <div id="images-content"></div>
+        </section>
+
+        <!-- Videos Section (Separate Tab) -->
+        <section class="media-section hidden" id="section-videos">
+          <div id="videos-content"></div>
+        </section>
+
+        <!-- Summary / Note Card at the bottom -->
+        <div class="detail-summary-card" id="detail-summary-card"></div>
+
+        <!-- Optional step-by-step text guide -->
+        <div class="detail-steps-section hidden" id="detail-steps-section">
+          <h3 class="section-heading">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+            Các bước thực hiện
+          </h3>
+          <ol class="steps-list" id="detail-steps-list"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- IMAGE LIGHTBOX (Zoom ảnh toàn màn hình) -->
+  <div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh phóng to">
+    <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Đóng">&times;</button>
+    <button type="button" class="lightbox-nav prev" id="lightbox-prev" aria-label="Ảnh trước">&#8249;</button>
+    <div class="lightbox-content">
+      <div id="lightbox-caption" class="lightbox-caption"></div>
+      <img id="lightbox-img" src="" alt="" />
+    </div>
+    <button type="button" class="lightbox-nav next" id="lightbox-next" aria-label="Ảnh tiếp theo">&#8250;</button>
+  </div>
+
+  <!-- Scripts: Load guides_library.js -> data.js -> app.js (works directly via file://) -->
+  <script src="guides_library.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
